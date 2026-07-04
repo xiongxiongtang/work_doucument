@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机器视觉闯关挑战赛</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: #0a0a1a;
+  color: #e0e6f0;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 背景动效 */
+body::before {
+  content: '';
+  position: fixed;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: radial-gradient(circle at 20% 30%, rgba(88, 28, 135, 0.2) 0%, transparent 40%),
+              radial-gradient(circle at 80% 70%, rgba(6, 182, 212, 0.15) 0%, transparent 40%),
+              radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.08) 0%, transparent 60%);
+  z-index: 0;
+  animation: bgMove 20s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes bgMove {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  100% { transform: translate(-2%, -1%) rotate(2deg); }
+}
+
+/* 星星粒子 */
+.stars {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+.star {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: #fff;
+  border-radius: 50%;
+  animation: twinkle 3s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* ============ 开始页 ============ */
+.start-screen {
+  text-align: center;
+  padding: 40px 20px;
+  animation: fadeInUp 0.8s ease;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.game-title {
+  font-size: 42px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-size: 200% 200%;
+  animation: gradientShift 3s ease infinite;
+  margin-bottom: 12px;
+}
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.game-subtitle {
+  font-size: 16px;
+  color: #6b7280;
+  margin-bottom: 32px;
+}
+
+.levels-preview {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.level-dot {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  border: 2px solid rgba(139, 92, 246, 0.3);
+  background: rgba(139, 92, 246, 0.1);
+  color: #8b5cf6;
+}
+.level-dot.active {
+  border-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.2);
+  color: #06b6d4;
+  box-shadow: 0 0 20px rgba(6, 182, 212, 0.4);
+}
+
+.info-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 28px;
+  text-align: left;
+  margin-bottom: 24px;
+  backdrop-filter: blur(10px);
+}
+.info-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #e0e6f0;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.info-title::before {
+  content: '👤';
+  font-size: 20px;
+}
+.info-row { display: flex; gap: 14px; margin-bottom: 14px; }
+.info-row:last-child { margin-bottom: 0; }
+.info-col { flex: 1; }
+.info-col label {
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 6px;
+}
+.info-col input {
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.info-col input:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+}
+
+.rules-box {
+  background: rgba(251, 191, 36, 0.06);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  text-align: left;
+  font-size: 13px;
+  color: #a3a3a3;
+  line-height: 1.8;
+}
+.rules-box strong { color: #fbbf24; }
+
+.start-btn {
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  color: #fff;
+  border: none;
+  padding: 16px 56px;
+  font-size: 18px;
+  font-weight: 700;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 8px 30px rgba(139, 92, 246, 0.4);
+  letter-spacing: 2px;
+}
+.start-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 12px 40px rgba(139, 92, 246, 0.5);
+}
+.start-btn:active { transform: scale(0.98); }
+
+/* ============ 游戏主界面 ============ */
+.game-screen { display: none; }
+.game-screen.active { display: block; animation: fadeInUp 0.5s ease; }
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  margin-bottom: 20px;
+  backdrop-filter: blur(10px);
+}
+.progress-info { display: flex; align-items: center; gap: 12px; }
+.progress-label {
+  font-size: 12px;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.progress-level {
+  font-size: 22px;
+  font-weight: 800;
+  color: #06b6d4;
+}
+.score-box {
+  text-align: right;
+}
+.score-label {
+  font-size: 11px;
+  color: #6b7280;
+  margin-bottom: 2px;
+}
+.score-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #fbbf24;
+  font-variant-numeric: tabular-nums;
+}
+.score-value::after { content: ' 分'; font-size: 12px; color: #6b7280; }
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #06b6d4, #8b5cf6, #ec4899);
+  border-radius: 3px;
+  transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+}
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  animation: shimmer 2s infinite;
+}
+@keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+/* 关卡地图 */
+.level-map {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  padding: 0 8px;
+}
+.level-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  flex: 1;
+}
+.level-node:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 16px; left: 60%;
+  width: 80%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  z-index: 0;
+}
+.level-node.passed:not(:last-child)::after {
+  background: linear-gradient(90deg, #06b6d4, #8b5cf6);
+}
+.level-circle {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700;
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  color: #4b5563;
+  position: relative;
+  z-index: 1;
+  transition: all 0.3s;
+}
+.level-node.passed .level-circle {
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+}
+.level-node.current .level-circle {
+  background: rgba(6, 182, 212, 0.2);
+  border-color: #06b6d4;
+  color: #06b6d4;
+  animation: pulse 1.5s ease-in-out infinite;
+  box-shadow: 0 0 20px rgba(6, 182, 212, 0.4);
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(6, 182, 212, 0.4); }
+  50% { transform: scale(1.1); box-shadow: 0 0 30px rgba(6, 182, 212, 0.7); }
+}
+.level-label {
+  font-size: 10px;
+  color: #4b5563;
+  margin-top: 6px;
+}
+.level-node.passed .level-label { color: #06b6d4; }
+.level-node.current .level-label { color: #06b6d4; font-weight: 600; }
+
+/* 题目卡片 */
+.question-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: 28px;
+  margin-bottom: 20px;
+  backdrop-filter: blur(10px);
+  animation: slideIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.q-type-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  background: rgba(139, 92, 246, 0.15);
+  color: #a78bfa;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.q-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: #f0f0f0;
+  margin-bottom: 20px;
+}
+.q-title .q-score {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+/* 选项 */
+.options-list { list-style: none; }
+.option-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.option-item:hover {
+  border-color: rgba(139, 92, 246, 0.5);
+  background: rgba(139, 92, 246, 0.08);
+  transform: translateX(4px);
+}
+.option-item.selected {
+  border-color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.12);
+}
+.option-item.correct {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.12);
+}
+.option-item.wrong {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+}
+.option-item.disabled { cursor: default; }
+.option-item.disabled:hover { transform: none; }
+
+.option-mark {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #9ca3af;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: all 0.2s;
+}
+.option-item.selected .option-mark {
+  border-color: #8b5cf6;
+  background: #8b5cf6;
+  color: #fff;
+}
+.option-item.correct .option-mark {
+  border-color: #10b981;
+  background: #10b981;
+  color: #fff;
+}
+.option-item.wrong .option-mark {
+  border-color: #ef4444;
+  background: #ef4444;
+  color: #fff;
+}
+.option-text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d1d5db;
+  padding-top: 2px;
+}
+
+/* 填空题 */
+.fill-input-wrap {
+  margin: 10px 0 20px;
+}
+.fill-input-wrap p {
+  font-size: 14px;
+  color: #9ca3af;
+  margin-bottom: 8px;
+}
+.fill-input {
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.fill-input:focus { border-color: #8b5cf6; }
+.fill-input.correct { border-color: #10b981; background: rgba(16, 185, 129, 0.08); }
+.fill-input.wrong { border-color: #ef4444; background: rgba(239, 68, 68, 0.08); }
+
+/* 判断题 */
+.judge-options {
+  display: flex;
+  gap: 14px;
+}
+.judge-btn {
+  flex: 1;
+  padding: 18px;
+  text-align: center;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 16px;
+  font-weight: 600;
+}
+.judge-btn:hover {
+  border-color: rgba(139, 92, 246, 0.5);
+  background: rgba(139, 92, 246, 0.08);
+}
+.judge-btn.selected {
+  border-color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.15);
+  color: #a78bfa;
+}
+.judge-btn.correct {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+.judge-btn.wrong {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+.judge-btn.disabled { cursor: default; }
+.judge-icon { font-size: 28px; margin-bottom: 6px; }
+
+/* 结果反馈 */
+.feedback {
+  display: none;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  animation: fadeInUp 0.4s ease;
+}
+.feedback.show { display: block; }
+.feedback.correct {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.feedback.wrong {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+.feedback-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.feedback.correct .feedback-header { color: #10b981; }
+.feedback.wrong .feedback-header { color: #ef4444; }
+.feedback-score {
+  margin-left: auto;
+  font-size: 18px;
+}
+.feedback-detail {
+  font-size: 13px;
+  color: #9ca3af;
+  line-height: 1.6;
+}
+.feedback-detail strong { color: #d1d5db; }
+
+/* 下一关按钮 */
+.next-btn-wrap {
+  text-align: center;
+  margin-top: 20px;
+  display: none;
+}
+.next-btn-wrap.show { display: block; }
+.next-btn {
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  color: #fff;
+  border: none;
+  padding: 14px 40px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.3);
+}
+.next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4); }
+
+/* 答题动画 */
+.score-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 60px;
+  font-weight: 900;
+  color: #fbbf24;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  text-shadow: 0 0 30px rgba(251, 191, 36, 0.6);
+}
+.score-popup.show {
+  animation: scorePop 1s ease forwards;
+}
+@keyframes scorePop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  70% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -120%) scale(0.8); }
+}
+
+/* ============ 结束页 ============ */
+.result-screen { display: none; }
+.result-screen.active { display: block; animation: fadeInUp 0.8s ease; }
+
+.result-card {
+  text-align: center;
+  padding: 40px 28px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  backdrop-filter: blur(10px);
+  margin-bottom: 24px;
+}
+.result-trophy { font-size: 70px; margin-bottom: 16px; }
+.result-title {
+  font-size: 28px;
+  font-weight: 800;
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6, #ec4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.result-rank {
+  font-size: 16px;
+  color: #fbbf24;
+  margin-bottom: 28px;
+}
+.result-score-display {
+  font-size: 64px;
+  font-weight: 900;
+  color: #fbbf24;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 40px rgba(251, 191, 36, 0.3);
+}
+.result-score-display::after {
+  content: '分';
+  font-size: 20px;
+  color: #6b7280;
+  margin-left: 4px;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 28px;
+}
+.stat-item {
+  padding: 14px 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 12px;
+}
+.stat-num { font-size: 20px; font-weight: 700; color: #fff; }
+.stat-label { font-size: 11px; color: #6b7280; margin-top: 4px; }
+
+/* 详细成绩 */
+.result-detail-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.detail-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #e0e6f0;
+  margin-bottom: 14px;
+}
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 4px;
+}
+.detail-item:hover { background: rgba(255, 255, 255, 0.03); }
+.detail-qnum {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  flex-shrink: 0;
+}
+.detail-qnum.correct { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+.detail-qnum.wrong { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+.detail-text {
+  flex: 1;
+  font-size: 13px;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detail-score {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.detail-score.correct { color: #10b981; }
+.detail-score.wrong { color: #ef4444; }
+
+.result-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+.restart-btn {
+  padding: 12px 28px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  color: #d1d5db;
+  border-radius: 50px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.restart-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+@media (max-width: 600px) {
+  .game-title { font-size: 30px; }
+  .question-card { padding: 20px; }
+  .result-score-display { font-size: 48px; }
+  .level-circle { width: 28px; height: 28px; font-size: 11px; }
+  .level-node:not(:last-child)::after { top: 13px; }
+}
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+<div class="score-popup" id="scorePopup">+10</div>
+
+<div class="container">
+
+  <!-- ============ 开始页 ============ -->
+  <div class="start-screen" id="startScreen">
+    <h1 class="game-title">🎮 机器视觉闯关挑战赛</h1>
+    <p class="game-subtitle">10道关卡 · 积分挑战 · 等你来战</p>
+
+    <div class="levels-preview">
+      <div class="level-dot active">1</div>
+      <div class="level-dot">2</div>
+      <div class="level-dot">3</div>
+      <div class="level-dot">4</div>
+      <div class="level-dot">5</div>
+      <div class="level-dot">6</div>
+      <div class="level-dot">7</div>
+      <div class="level-dot">8</div>
+      <div class="level-dot">9</div>
+      <div class="level-dot">🏆</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-title">玩家信息</div>
+      <div class="info-row">
+        <div class="info-col">
+          <label>班级</label>
+          <input type="text" id="stuClass" placeholder="如：机器人2301班">
+        </div>
+        <div class="info-col">
+          <label>学号</label>
+          <input type="text" id="stuId" placeholder="如：20230101">
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-col">
+          <label>姓名</label>
+          <input type="text" id="stuName" placeholder="请输入姓名">
+        </div>
+      </div>
+    </div>
+
+    <div class="rules-box">
+      <strong>🏆 闯关规则：</strong><br>
+      • 共 10 道题，依次闯关，每题 <strong>10 分</strong>，满分 100 分<br>
+      • 答对当前题目自动解锁下一关，答错也可继续闯关<br>
+      • 题型包括：单选题、多选题、判断题、填空题<br>
+      • 多选题需全部选对才得分，少选/错选均不得分
+    </div>
+
+    <button class="start-btn" onclick="startGame()">🚀 开始闯关</button>
+  </div>
+
+  <!-- ============ 游戏页 ============ -->
+  <div class="game-screen" id="gameScreen">
+    <div class="top-bar">
+      <div class="progress-info">
+        <div>
+          <div class="progress-label">当前关卡</div>
+          <div class="progress-level">第 <span id="currentLevel">1</span> 关</div>
+        </div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">当前积分</div>
+        <div class="score-value" id="currentScore">0</div>
+      </div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+
+    <div class="level-map" id="levelMap"></div>
+
+    <div class="question-card" id="questionCard"></div>
+
+    <div class="next-btn-wrap" id="nextBtnWrap">
+      <button class="next-btn" id="nextBtn" onclick="nextLevel()">下一关 →</button>
+    </div>
+  </div>
+
+  <!-- ============ 结果页 ============ -->
+  <div class="result-screen" id="resultScreen">
+    <div class="result-card">
+      <div class="result-trophy" id="resultTrophy">🏆</div>
+      <h2 class="result-title" id="resultTitle">闯关完成！</h2>
+      <div class="result-rank" id="resultRank">视觉大师</div>
+      <div class="result-score-display" id="resultScore">0</div>
+      <div class="result-stats">
+        <div class="stat-item">
+          <div class="stat-num" id="statCorrect">0</div>
+          <div class="stat-label">答对题数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="statWrong">0</div>
+          <div class="stat-label">答错题数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" id="statAccuracy">0%</div>
+          <div class="stat-label">正确率</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-detail-card">
+      <div class="detail-title">📋 答题详情</div>
+      <div id="resultDetail"></div>
+    </div>
+
+    <div class="result-actions">
+      <button class="restart-btn" onclick="restartGame()">🔄 再来一次</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ 题库 ============
+var QUESTIONS = [
+  {
+    type: 'single',
+    title: '数字图像的分辨率与像素之间有何关系？',
+    score: 10,
+    options: {
+      A: '像素越高，图像越模糊',
+      B: '分辨率越高，像素密度越大',
+      C: '分辨率与像素无关，只取决于图像大小',
+      D: '图像质量仅由像素决定'
+    },
+    answer: 'B',
+    explain: '分辨率是指单位长度内的像素数量（如ppi），分辨率越高说明像素密度越大，图像细节越丰富。'
+  },
+  {
+    type: 'single',
+    title: '在机器视觉系统中，以下哪个组件负责控制图像采集与传输？',
+    score: 10,
+    options: {
+      A: '光源系统',
+      B: '图像处理软件',
+      C: '图像采集卡',
+      D: '镜头系统'
+    },
+    answer: 'C',
+    explain: '图像采集卡（Image Acquisition Card）负责将相机的图像信号转换为数字信号，并控制图像采集和传输过程。'
+  },
+  {
+    type: 'multi',
+    title: '机器视觉系统的五大核心组成部分包括以下哪些？',
+    score: 10,
+    options: {
+      A: '图像采集单元（如工业相机、镜头）',
+      B: '照明系统',
+      C: '图像处理器（含软件算法）',
+      D: '执行机构',
+      E: '人机交互界面',
+      F: '工业机器人本体'
+    },
+    answer: ['A','B','C','D','E'],
+    explain: '机器视觉五大核心组成：图像采集单元、照明系统、图像处理器（软件算法）、执行机构、人机交互界面。'
+  },
+  {
+    type: 'judge',
+    title: '在工业视觉系统中，光源的选择对最终检测效果没有显著影响。',
+    score: 10,
+    answer: false,
+    explain: '光源是机器视觉系统中至关重要的组成部分，光照角度、颜色、强度等直接影响图像质量和检测精度，不当的光源会导致检测失败。'
+  },
+  {
+    type: 'single',
+    title: '下列哪项不属于工业视觉的典型应用场景？',
+    score: 10,
+    options: {
+      A: '产品尺寸检测',
+      B: '焊接缺陷识别',
+      C: '交通信号灯识别',
+      D: '印刷字符识别'
+    },
+    answer: 'C',
+    explain: '交通信号灯识别属于智能交通/自动驾驶领域的应用，而非工业视觉的典型场景。工业视觉主要面向工厂生产线上的检测任务。'
+  },
+  {
+    type: 'multi',
+    title: '关于数字图像像素与分辨率的关系，下列说法正确的有哪些？',
+    score: 10,
+    options: {
+      A: '分辨率是指单位长度内的像素数量，常用dpi或ppi表示',
+      B: '相同尺寸的图像，像素数量越多，分辨率越高',
+      C: '分辨率越高的图像，单个像素的物理尺寸越小',
+      D: '像素是数字图像的最小单位，分辨率决定了图像的细节表现能力',
+      E: '图像的像素总数与分辨率无关'
+    },
+    answer: ['A','B','C','D'],
+    explain: 'ABCD均正确。E错误：图像像素总数=宽度像素×高度像素，与分辨率直接相关，分辨率越高，相同物理尺寸下像素总数越多。'
+  },
+  {
+    type: 'judge',
+    title: '数字图像的分辨率和图像文件大小成正比。',
+    score: 10,
+    answer: false,
+    explain: '图像文件大小不仅取决于分辨率，还与色彩深度、压缩格式、图像内容复杂度等因素有关。例如同样分辨率的JPEG和BMP文件大小差异很大。'
+  },
+  {
+    type: 'fill',
+    title: '机器视觉系统中，基于像素匹配的模板定位工具是 CogPMAlignTool，它支持______、______ 等仿射变换的模板匹配。（每空填一个关键词）',
+    score: 10,
+    blanks: ['旋转', '缩放'],
+    answer: ['旋转', '缩放'],
+    explain: 'CogPMAlignTool 支持旋转和缩放等仿射变换下的模板匹配，可适应零件姿态变化的工业场景。其他合理答案如「平移」「错位」等也正确。'
+  },
+  {
+    type: 'multi',
+    title: '图像预处理中常用的方法有哪些？',
+    score: 10,
+    options: {
+      A: '高斯滤波去噪',
+      B: '直方图均衡化增强对比度',
+      C: '形态学开运算去除小噪声',
+      D: '图像阈值分割',
+      E: '模板匹配定位'
+    },
+    answer: ['A','B','C','D'],
+    explain: '高斯滤波、直方图均衡化、形态学运算、阈值分割都属于图像预处理方法。模板匹配属于图像识别/定位方法，不属于预处理。'
+  },
+  {
+    type: 'single',
+    title: '关于CogPMAlignTool工具的核心功能，下列描述正确的是？',
+    score: 10,
+    options: {
+      A: '基于灰度模板的快速匹配定位',
+      B: '实现图像的颜色空间转换',
+      C: '完成圆形轮廓的拟合与测量',
+      D: '对图像进行高斯滤波预处理'
+    },
+    answer: 'A',
+    explain: 'CogPMAlignTool 是康耐视 VisionPro 中的模板匹配工具，核心功能是基于灰度模板的快速匹配与定位，支持旋转、缩放等变换。'
+  }
+];
+
+// ============ 游戏状态 ============
+var gameState = {
+  currentLevel: 0,
+  score: 0,
+  answers: [], // { qIndex, userAnswer, correct, score }
+  studentInfo: null
+};
+
+// ============ 初始化星星 ============
+function initStars() {
+  var container = document.getElementById('stars');
+  for (var i = 0; i < 50; i++) {
+    var s = document.createElement('div');
+    s.className = 'star';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.animationDelay = Math.random() * 3 + 's';
+    s.style.animationDuration = (2 + Math.random() * 2) + 's';
+    s.style.opacity = Math.random() * 0.5 + 0.2;
+    container.appendChild(s);
+  }
+}
+initStars();
+
+// ============ 开始游戏 ============
+function startGame() {
+  var cls = document.getElementById('stuClass').value.trim();
+  var sid = document.getElementById('stuId').value.trim();
+  var name = document.getElementById('stuName').value.trim();
+
+  if (!cls || !sid || !name) {
+    alert('请填写完整的班级、学号和姓名！');
+    return;
+  }
+
+  gameState.studentInfo = { class: cls, studentId: sid, name: name };
+  gameState.currentLevel = 0;
+  gameState.score = 0;
+  gameState.answers = [];
+
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('resultScreen').classList.remove('active');
+  document.getElementById('gameScreen').classList.add('active');
+
+  renderLevelMap();
+  showQuestion();
+}
+
+// ============ 关卡地图 ============
+function renderLevelMap() {
+  var map = document.getElementById('levelMap');
+  var html = '';
+  for (var i = 0; i < QUESTIONS.length; i++) {
+    var status = '';
+    if (i < gameState.currentLevel) status = 'passed';
+    else if (i === gameState.currentLevel) status = 'current';
+
+    var label = (i + 1);
+    if (status === 'passed') label = '✓';
+
+    html += '<div class="level-node ' + status + '">' +
+      '<div class="level-circle">' + label + '</div>' +
+      '<div class="level-label">第' + (i + 1) + '关</div>' +
+      '</div>';
+  }
+  map.innerHTML = html;
+}
+
+// ============ 显示题目 ============
+function showQuestion() {
+  var q = QUESTIONS[gameState.currentLevel];
+  var card = document.getElementById('questionCard');
+  document.getElementById('currentLevel').textContent = gameState.currentLevel + 1;
+  document.getElementById('progressFill').style.width = ((gameState.currentLevel / QUESTIONS.length) * 100) + '%';
+
+  var typeText = '';
+  if (q.type === 'single') typeText = '单选题';
+  else if (q.type === 'multi') typeText = '多选题';
+  else if (q.type === 'judge') typeText = '判断题';
+  else if (q.type === 'fill') typeText = '填空题';
+
+  var html = '<div class="q-type-badge">' + typeText + ' · ' + q.score + '分</div>' +
+    '<div class="q-title">第' + (gameState.currentLevel + 1) + '题：' + q.title + '</div>';
+
+  if (q.type === 'single') {
+    html += '<ul class="options-list">';
+    for (var key in q.options) {
+      html += '<li class="option-item" onclick="selectOption(\'' + key + '\')">' +
+        '<div class="option-mark">' + key + '</div>' +
+        '<div class="option-text">' + q.options[key] + '</div>' +
+        '</li>';
+    }
+    html += '</ul>';
+  } else if (q.type === 'multi') {
+    html += '<p style="font-size:12px;color:#fbbf24;margin-bottom:12px">💡 多选题，需全部选对才得分</p>';
+    html += '<ul class="options-list">';
+    for (var key in q.options) {
+      html += '<li class="option-item" onclick="toggleMultiOption(\'' + key + '\')">' +
+        '<div class="option-mark">' + key + '</div>' +
+        '<div class="option-text">' + q.options[key] + '</div>' +
+        '</li>';
+    }
+    html += '</ul>';
+    html += '<div style="text-align:center;margin-top:16px">' +
+      '<button class="next-btn" onclick="submitMulti()">确认提交</button>' +
+      '</div>';
+  } else if (q.type === 'judge') {
+    html += '<div class="judge-options">' +
+      '<div class="judge-btn" onclick="selectJudge(true)">' +
+      '<div class="judge-icon">✓</div><div>正确</div>' +
+      '</div>' +
+      '<div class="judge-btn" onclick="selectJudge(false)">' +
+      '<div class="judge-icon">✗</div><div>错误</div>' +
+      '</div>' +
+      '</div>';
+  } else if (q.type === 'fill') {
+    for (var b = 0; b < q.blanks.length; b++) {
+      html += '<div class="fill-input-wrap">' +
+        '<p>第 ' + (b + 1) + ' 空：</p>' +
+        '<input type="text" class="fill-input" id="fillInput' + b + '" placeholder="请输入答案...">' +
+        '</div>';
+    }
+    html += '<div style="text-align:center;margin-top:8px">' +
+      '<button class="next-btn" onclick="submitFill()">确认提交</button>' +
+      '</div>';
+  }
+
+  html += '<div class="feedback" id="feedback">' +
+    '<div class="feedback-header">' +
+    '<span id="feedbackIcon">✅</span>' +
+    '<span id="feedbackTitle">回答正确！</span>' +
+    '<span class="feedback-score" id="feedbackScore">+10分</span>' +
+    '</div>' +
+    '<div class="feedback-detail" id="feedbackDetail"></div>' +
+    '</div>';
+
+  card.innerHTML = html;
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'slideIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)';
+  document.getElementById('nextBtnWrap').classList.remove('show');
+}
+
+// ============ 单选题 ============
+var selectedOption = null;
+function selectOption(key) {
+  if (selectedOption) return;
+  selectedOption = key;
+
+  var q = QUESTIONS[gameState.currentLevel];
+  var items = document.querySelectorAll('.option-item');
+  items.forEach(function(item) { item.classList.add('disabled'); });
+
+  var selectedItem = items[Object.keys(q.options).indexOf(key)];
+  var isCorrect = key === q.answer;
+
+  if (isCorrect) {
+    selectedItem.classList.add('correct');
+  } else {
+    selectedItem.classList.add('wrong');
+    // 显示正确答案
+    var correctIdx = Object.keys(q.options).indexOf(q.answer);
+    items[correctIdx].classList.add('correct');
+  }
+
+  showFeedback(isCorrect, q);
+  recordAnswer(key, isCorrect, q.score);
+}
+
+// ============ 多选题 ============
+var multiSelected = [];
+function toggleMultiOption(key) {
+  var idx = multiSelected.indexOf(key);
+  if (idx > -1) {
+    multiSelected.splice(idx, 1);
+  } else {
+    multiSelected.push(key);
+  }
+
+  var items = document.querySelectorAll('.option-item');
+  var keys = Object.keys(QUESTIONS[gameState.currentLevel].options);
+  items.forEach(function(item, i) {
+    if (multiSelected.indexOf(keys[i]) > -1) {
+      item.classList.add('selected');
+    } else {
+      item.classList.remove('selected');
+    }
+  });
+}
+
+function submitMulti() {
+  if (multiSelected.length === 0) {
+    alert('请至少选择一个选项！');
+    return;
+  }
+  var q = QUESTIONS[gameState.currentLevel];
+  var userAnswer = multiSelected.slice().sort();
+  var correctAnswer = q.answer.slice().sort();
+  var isCorrect = userAnswer.length === correctAnswer.length &&
+    userAnswer.every(function(v) { return correctAnswer.indexOf(v) > -1; });
+
+  var items = document.querySelectorAll('.option-item');
+  var keys = Object.keys(q.options);
+  items.forEach(function(item, i) {
+    item.classList.add('disabled');
+    item.classList.remove('selected');
+    var k = keys[i];
+    var isCorrectAns = q.answer.indexOf(k) > -1;
+    var isUserSel = multiSelected.indexOf(k) > -1;
+    if (isCorrectAns) {
+      item.classList.add('correct');
+    } else if (isUserSel) {
+      item.classList.add('wrong');
+    }
+  });
+
+  // 隐藏确认按钮
+  document.querySelector('.next-btn').style.display = 'none';
+
+  showFeedback(isCorrect, q);
+  recordAnswer(multiSelected.join('、'), isCorrect, q.score);
+}
+
+// ============ 判断题 ============
+var judgeSelected = false;
+function selectJudge(val) {
+  if (judgeSelected) return;
+  judgeSelected = true;
+
+  var q = QUESTIONS[gameState.currentLevel];
+  var btns = document.querySelectorAll('.judge-btn');
+  btns.forEach(function(b) { b.classList.add('disabled'); });
+
+  var btn = val ? btns[0] : btns[1];
+  var correctBtn = q.answer ? btns[0] : btns[1];
+  var isCorrect = val === q.answer;
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+  } else {
+    btn.classList.add('wrong');
+    correctBtn.classList.add('correct');
+  }
+
+  showFeedback(isCorrect, q);
+  recordAnswer(val ? '正确' : '错误', isCorrect, q.score);
+}
+
+// ============ 填空题 ============
+function submitFill() {
+  var q = QUESTIONS[gameState.currentLevel];
+  var userAnswers = [];
+  for (var i = 0; i < q.blanks.length; i++) {
+    var val = document.getElementById('fillInput' + i).value.trim();
+    if (!val) {
+      alert('请填写第 ' + (i + 1) + ' 空！');
+      return;
+    }
+    userAnswers.push(val);
+  }
+
+  // 判断：部分关键词匹配即算对
+  var correctCount = 0;
+  for (var j = 0; j < userAnswers.length; j++) {
+    var userAns = userAnswers[j];
+    // 检查该空是否匹配任意一个正确答案（不区分顺序）
+    for (var k = 0; k < q.answer.length; k++) {
+      if (userAns.indexOf(q.answer[k]) > -1 || q.answer[k].indexOf(userAns) > -1) {
+        correctCount++;
+        break;
+      }
+    }
+    // 给每个输入框标色
+    var input = document.getElementById('fillInput' + j);
+    var matched = false;
+    for (var ak = 0; ak < q.answer.length; ak++) {
+      if (userAns.indexOf(q.answer[ak]) > -1 || q.answer[ak].indexOf(userAns) > -1) {
+        matched = true; break;
+      }
+    }
+    input.classList.add(matched ? 'correct' : 'wrong');
+    input.disabled = true;
+  }
+
+  var isCorrect = correctCount >= q.answer.length;
+  var score = isCorrect ? q.score : 0;
+
+  // 隐藏确认按钮
+  document.querySelector('.next-btn').style.display = 'none';
+
+  showFeedback(isCorrect, q);
+  recordAnswer(userAnswers.join(' / '), isCorrect, score);
+}
+
+// ============ 反馈 ============
+function showFeedback(isCorrect, q) {
+  var fb = document.getElementById('feedback');
+  fb.className = 'feedback show ' + (isCorrect ? 'correct' : 'wrong');
+  document.getElementById('feedbackIcon').textContent = isCorrect ? '🎉' : '💔';
+  document.getElementById('feedbackTitle').textContent = isCorrect ? '回答正确！' : '回答错误';
+  document.getElementById('feedbackScore').textContent = isCorrect ? '+' + q.score + '分' : '0分';
+  document.getElementById('feedbackDetail').innerHTML =
+    '<strong>正确答案：</strong>' + formatAnswer(q) + '<br>' +
+    '<strong>解析：</strong>' + q.explain;
+
+  if (isCorrect) {
+    showScorePopup(q.score);
+  }
+}
+
+function formatAnswer(q) {
+  if (q.type === 'single') return q.answer;
+  if (q.type === 'multi') return q.answer.join('、');
+  if (q.type === 'judge') return q.answer ? '正确' : '错误';
+  if (q.type === 'fill') return q.answer.join(' / ');
+  return '';
+}
+
+function showScorePopup(score) {
+  var popup = document.getElementById('scorePopup');
+  popup.textContent = '+' + score;
+  popup.className = 'score-popup show';
+  setTimeout(function() { popup.className = 'score-popup'; }, 1000);
+}
+
+// ============ 记录答案 ============
+function recordAnswer(userAns, isCorrect, score) {
+  var q = QUESTIONS[gameState.currentLevel];
+  var earnedScore = isCorrect ? score : 0;
+
+  gameState.answers.push({
+    question: gameState.currentLevel + 1,
+    title: q.title,
+    type: q.type === 'single' ? '单选题' : q.type === 'multi' ? '多选题' : q.type === 'judge' ? '判断题' : '填空题',
+    userAnswer: userAns,
+    correctAnswer: formatAnswer(q),
+    isCorrect: isCorrect,
+    score: earnedScore,
+    fullScore: q.score
+  });
+
+  gameState.score += earnedScore;
+  document.getElementById('currentScore').textContent = gameState.score;
+
+  document.getElementById('nextBtnWrap').classList.add('show');
+  var nextBtn = document.getElementById('nextBtn');
+  nextBtn.textContent = gameState.currentLevel === QUESTIONS.length - 1 ? '查看成绩 🏆' : '下一关 →';
+
+  // 更新关卡地图
+  renderLevelMap();
+}
+
+// ============ 下一关 ============
+function nextLevel() {
+  selectedOption = null;
+  multiSelected = [];
+  judgeSelected = false;
+
+  if (gameState.currentLevel < QUESTIONS.length - 1) {
+    gameState.currentLevel++;
+    showQuestion();
+    renderLevelMap();
+  } else {
+    finishGame();
+  }
+}
+
+// ============ 结束游戏 ============
+function finishGame() {
+  document.getElementById('gameScreen').classList.remove('active');
+  document.getElementById('resultScreen').classList.add('active');
+  document.getElementById('progressFill').style.width = '100%';
+
+  var score = gameState.score;
+  var total = QUESTIONS.length * 10;
+  var correctCount = gameState.answers.filter(function(a) { return a.isCorrect; }).length;
+  var wrongCount = gameState.answers.length - correctCount;
+  var accuracy = Math.round((correctCount / QUESTIONS.length) * 100);
+
+  document.getElementById('resultScore').textContent = score;
+  document.getElementById('statCorrect').textContent = correctCount + '题';
+  document.getElementById('statWrong').textContent = wrongCount + '题';
+  document.getElementById('statAccuracy').textContent = accuracy + '%';
+
+  // 评级
+  var rank, trophy, title;
+  if (score >= 90) { rank = '视觉大师 👑'; trophy = '🏆'; title = '完美通关！'; }
+  else if (score >= 70) { rank = '视觉达人 🌟'; trophy = '🥇'; title = '出色表现！'; }
+  else if (score >= 60) { rank = '视觉学徒 📚'; trophy = '🥈'; title = '顺利通关！'; }
+  else { rank = '继续加油 💪'; trophy = '🎯'; title = '闯关完成！'; }
+
+  document.getElementById('resultTrophy').textContent = trophy;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultRank').textContent = rank;
+
+  // 答题详情
+  var detailHtml = '';
+  gameState.answers.forEach(function(a, i) {
+    detailHtml += '<div class="detail-item">' +
+      '<div class="detail-qnum ' + (a.isCorrect ? 'correct' : 'wrong') + '">' + (i + 1) + '</div>' +
+      '<div class="detail-text">' + a.title + '</div>' +
+      '<div class="detail-score ' + (a.isCorrect ? 'correct' : 'wrong') + '">' +
+      (a.isCorrect ? '+' + a.score : '+0') + '</div>' +
+      '</div>';
+  });
+  document.getElementById('resultDetail').innerHTML = detailHtml;
+
+  // 提交数据
+  submitResult();
+}
+
+// ============ 提交数据 ============
+function submitResult() {
+  var info = gameState.studentInfo;
+  var payload = {
+    class: info.class,
+    studentId: info.studentId,
+    name: info.name,
+    course: '机器视觉技术及应用',
+    type: '闯关挑战赛',
+    score: gameState.score,
+    totalScore: QUESTIONS.length * 10,
+    totalQuestions: QUESTIONS.length,
+    correctCount: gameState.answers.filter(function(a) { return a.isCorrect; }).length,
+    answers: gameState.answers.map(function(a) {
+      return {
+        题号: a.question,
+        题型: a.type,
+        题目: a.title,
+        我的答案: a.userAnswer,
+        正确答案: a.correctAnswer,
+        是否正确: a.isCorrect,
+        得分: a.score,
+        满分: a.fullScore
+      };
+    }),
+    submitTime: new Date().toISOString()
+  };
+
+  fetch('https://quickform.cn/api/m0dbv6uols', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(function(err) {
+    console.error('Submit error:', err);
+  });
+}
+
+// ============ 重新开始 ============
+function restartGame() {
+  document.getElementById('resultScreen').classList.remove('active');
+  document.getElementById('startScreen').style.display = 'block';
+}
+</script>
+</body>
+</html>
